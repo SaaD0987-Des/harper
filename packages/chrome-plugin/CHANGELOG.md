@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.5 [2026.12.24]
+
+- feat: in-extension update in Harper settings (Check for update / Update now) downloads the latest fork build from GitHub Releases and installs it into the extension folder, then reloads; folder choice is remembered after the first time
+
 ## 3.4.4 [2026.12.24]
 
 - feat: unpacked installs check the SaaDi fork on GitHub for a newer version and show a NEW badge on the Harper icon (unpacked extensions never auto-update; download the new build, replace folder files, Reload)

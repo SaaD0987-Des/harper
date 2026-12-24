@@ -12,6 +12,41 @@ import ProtocolClient from '../ProtocolClient';
 import type { DomainStatus, Hotkey, Modifier, WeirpackMeta } from '../protocol';
 import { ActivationKey } from '../protocol';
 import StructuredRuleSettings from './StructuredRuleSettings.svelte';
+import { checkForUpdate, downloadAndInstallUpdate } from '../update';
+
+let updateCurrentVersion = $state('');
+let updateLatestVersion = $state('');
+let updateAvailable = $state(false);
+let updateBusy = $state(false);
+let updateStatus = $state('');
+
+async function refreshUpdateStatus(): Promise<void> {
+	try {
+		const status = await checkForUpdate();
+		updateCurrentVersion = status.currentVersion;
+		updateLatestVersion = status.latestVersion ?? '';
+		updateAvailable = status.updateAvailable;
+		updateStatus = status.updateAvailable
+			? `Harper ${status.latestVersion} is available.`
+			: 'Harper is up to date.';
+	} catch {
+		updateStatus = 'Could not check for updates.';
+	}
+}
+
+async function installUpdate(): Promise<void> {
+	updateBusy = true;
+	try {
+		await downloadAndInstallUpdate((message) => {
+			updateStatus = message;
+		});
+	} catch (error) {
+		updateStatus = error instanceof Error ? error.message : 'Update failed.';
+		updateBusy = false;
+	}
+}
+
+void refreshUpdateStatus();
 
 let loaded = $state(false);
 let clearingIgnoredSuggestions = $state(false);
@@ -527,6 +562,23 @@ async function removeWeirpack(id: string) {
       <div class="flex flex-col">
         <h1 class="text-base font-semibold tracking-tight">Harper</h1>
         <p class="text-xs text-gray-500 dark:text-[#d1d5db]!">Extension Settings</p>
+      </div>
+    </Card>
+
+    <Card class="flex shrink-0 flex-wrap items-center gap-3 p-3">
+      <div class="flex flex-col">
+        <h2 class="text-sm font-semibold">Harper update</h2>
+        <p class="text-xs text-gray-500 dark:text-[#d1d5db]!">
+          Installed {updateCurrentVersion || '...'}
+          {#if updateLatestVersion}· Latest {updateLatestVersion}{/if}
+          {#if updateStatus}· {updateStatus}{/if}
+        </p>
+      </div>
+      <div class="ml-auto flex gap-2">
+        <Button size="sm" color="white" class="cursor-pointer" disabled={updateBusy} on:click={refreshUpdateStatus}>Check for update</Button>
+        {#if updateAvailable}
+          <Button size="sm" class="cursor-pointer bg-primary! text-black! hover:bg-primary/85!" disabled={updateBusy} on:click={installUpdate}>Update now</Button>
+        {/if}
       </div>
     </Card>
 

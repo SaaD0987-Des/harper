@@ -94,5 +94,5 @@ export default defineManifest({
 	content_security_policy: {
 		extension_pages: makeExtensionCSP(isDev),
 	},
-	host_permissions: ['https://writewithharper.com/*', 'https://raw.githubusercontent.com/*'],
+	host_permissions: ['https://writewithharper.com/*', 'https://raw.githubusercontent.com/*', 'https://github.com/*', 'https://*.githubusercontent.com/*'],
 });
