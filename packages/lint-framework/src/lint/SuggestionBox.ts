@@ -295,11 +295,21 @@ function suggestionRow(
 	);
 }
 
+export type RewritePanel = {
+	correctedText: string;
+	issueCount: number;
+	issues: { problem: string; kind: string; suggestion: string }[];
+	onUseRewrite: () => void | Promise<void>;
+	onFixAll: () => void | Promise<void>;
+};
+
 /** Show the lint's explanation and secondary actions; applying belongs to the suggestion rows. */
 function flyoutPanel(
 	box: IgnorableLintBox,
 	actions: Parameters<typeof SuggestionBox>[0]['actions'],
 	runAndClose: (action: () => void | Promise<void>) => void,
+	rewrite: RewritePanel | undefined,
+	runRewriteAndClose: (action: () => void | Promise<void>) => void,
 ) {
 	const lint = box.lint;
 	const color = lintKindColor(lint.lint_kind);
@@ -343,6 +353,41 @@ function flyoutPanel(
 			),
 		);
 	}
+	if (rewrite) {
+		children.push(
+			h('div', { className: 'harper-rewrite' }, [
+				h(
+					'div',
+					{ className: 'harper-rewrite-title' },
+					`Corrected sentence (${rewrite.issueCount} ${rewrite.issueCount === 1 ? 'issue' : 'issues'})`,
+				),
+				h('div', { className: 'harper-rewrite-text' }, rewrite.correctedText),
+				h('div', { className: 'harper-actions harper-rewrite-actions' }, [
+					button('Use rewrite', () => runRewriteAndClose(rewrite.onUseRewrite), {
+						className: 'harper-btn harper-use-rewrite',
+						title: 'Replace the whole text with the corrected sentence',
+					}),
+					button('Fix All', () => runRewriteAndClose(rewrite.onFixAll), {
+						className: 'harper-btn harper-fix-all',
+						title: 'Apply the top fix for every issue',
+					}),
+				]),
+				h(
+					'ul',
+					{ className: 'harper-issue-list' },
+					rewrite.issues.map((issue) =>
+						h(
+							'li',
+							{},
+							issue.suggestion
+								? `${issue.kind}: "${issue.problem}" \u2192 "${issue.suggestion}"`
+								: `${issue.kind}: "${issue.problem}"`,
+						),
+					),
+				),
+			]),
+		);
+	}
 	if (actions.reportError) {
 		children.push(
 			button(
@@ -361,7 +406,7 @@ function flyoutPanel(
 		'div',
 		{
 			id: 'harper-flyout',
-			className: 'harper-flyout',
+			className: rewrite ? 'harper-flyout harper-flyout-wide' : 'harper-flyout',
 			attributes: { role: 'group', 'aria-labelledby': 'harper-kind' },
 		},
 		children,
@@ -461,6 +506,14 @@ function styleTag(kind: LintKind) {
 .harper-close-btn { position:absolute; right:4px; top:6px; border:0; background:transparent; color:#57606a; padding:0 4px; font-size:20px; line-height:20px; }
 .harper-close-btn:hover { color:#1f2328; }
 .harper-settings-icon, .harper-settings-icon svg { display:block; width:14px; height:14px; }
+.harper-flyout-wide { width:min(320px, calc(100vw - 16px)); }
+.harper-rewrite { border-top:1px solid #eaeef2; padding:8px 10px; }
+.harper-rewrite-title { font-size:12px; font-weight:700; margin-bottom:4px; }
+.harper-rewrite-text { font-size:12.5px; line-height:18px; overflow-wrap:anywhere; max-height:120px; overflow-y:auto; background:#f6f8fa; border-radius:6px; padding:6px 8px; margin-bottom:8px; white-space:pre-wrap; }
+.harper-rewrite-actions { padding:0 0 8px; }
+.harper-use-rewrite { background:#0f9d63; color:#ffffff; }
+.harper-fix-all { background:#e5e5e5; color:#000000; }
+.harper-issue-list { margin:0; padding-left:16px; font-size:11.5px; line-height:17px; color:#57606a; max-height:120px; overflow-y:auto; overflow-wrap:anywhere; }
 .harper-report-link { display:block; margin:8px 10px; background:none; border:none; padding:0; color:#0969da; font-size:13px; font-weight:600; }
 .harper-report-link:hover { text-decoration:underline; }
 .harper-popup button:focus-visible { outline:2px solid #0969da; outline-offset:-2px; }
@@ -488,7 +541,11 @@ function styleTag(kind: LintKind) {
  .harper-btn { background:#21262d; color:#c9d1d9; }
  .harper-btn:hover { filter:brightness(1.15); }
  .harper-dismiss { background:#4b4b4b; color:#ffffff; }
- .harper-disable, .harper-list-footer, .harper-hint-drawer { border-top-color:#30363d; }
+ .harper-disable, .harper-list-footer, .harper-hint-drawer, .harper-rewrite { border-top-color:#30363d; }
+ .harper-rewrite-text { background:#151b23; }
+ .harper-issue-list { color:#8b949e; }
+ .harper-use-rewrite { background:#0f9d63; color:#ffffff; }
+ .harper-fix-all { background:#4b4b4b; color:#ffffff; }
  .harper-hint-drawer { background:#151b23; color:#9aa4af; }
  .harper-hint-icon { background:#3a2f0b; color:#f2cc60; }
  .harper-report-link { color:#58a6ff; }
@@ -513,6 +570,7 @@ export default function SuggestionBox(props: {
 		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
 	};
 	hint: string | null;
+	rewrite?: RewritePanel;
 	close: () => void;
 }) {
 	const { box, selectedIndex, actions, close } = props;
@@ -524,6 +582,10 @@ export default function SuggestionBox(props: {
 	};
 	const runAndClose = (action: () => void | Promise<void>) => {
 		void Promise.resolve().then(action).catch(console.error).finally(refocusClose);
+	};
+	const runRewriteAndClose = (action: () => void | Promise<void>) => {
+		savedRestore = null;
+		void Promise.resolve().then(action).catch(console.error).finally(close);
 	};
 	const apply = (suggestion: UnpackedSuggestion | undefined) => {
 		if (!suggestion) return;
@@ -586,7 +648,7 @@ export default function SuggestionBox(props: {
 				listFooter(props, refocusClose),
 				...(hint ? [hint] : []),
 			]),
-			flyoutPanel(box, actions, runAndClose),
+			flyoutPanel(box, actions, runAndClose, props.rewrite, runRewriteAndClose),
 		],
 	);
 }

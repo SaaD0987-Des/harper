@@ -457,6 +457,14 @@ export default class LintFramework {
 									return applySuggestion(suggestion);
 								}
 							};
+							const applyRewrite = box.applyRewrite;
+							if (applyRewrite) {
+								box.applyRewrite = (correctedText) => {
+									if (this.isCurrentTarget(target, targetIdentity)) {
+										return applyRewrite(correctedText);
+									}
+								};
+							}
 						}
 						return lintBoxes;
 					}),

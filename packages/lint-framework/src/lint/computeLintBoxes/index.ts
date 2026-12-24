@@ -91,6 +91,9 @@ export default function computeLintBoxes(
 						: el.innerText;
 					replaceValue(el, lint.span, suggestionToReplacementText(sug, lint.span, current));
 				},
+				applyRewrite: (correctedText: string) => {
+					replaceValue(el, { start: 0, end: lint.source.length }, correctedText);
+				},
 				ignoreLint: opts.ignoreLint ? () => opts.ignoreLint!(lint.context_hash) : undefined,
 			});
 		}

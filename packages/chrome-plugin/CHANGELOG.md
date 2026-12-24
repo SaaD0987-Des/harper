@@ -9,6 +9,12 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.1 [2026.12.24]
+
+- feat: enabled by default on every site; search/text/email/url/tel inputs, combobox/textbox fields, spellcheck=false fields and shadow-DOM fields are scanned
+- feat: grammar, spelling, punctuation and clarity rule groups enabled in the fresh-install default config
+- feat: suggestion popup shows the full corrected sentence with one-click "Use rewrite" and "Fix All"
+
 ## 0.0.0 [2025.04.07]
 
 - feat: initial

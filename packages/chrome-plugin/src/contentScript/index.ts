@@ -106,28 +106,58 @@ function maybeAddTextareaTarget(element: HTMLTextAreaElement, requireVisible: bo
 	fw.addTarget(element);
 }
 
-function scan() {
+const TEXT_INPUT_SELECTOR =
+	'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"]';
+
+function maybeAddInputTarget(element: HTMLInputElement) {
+	if (
+		element.disabled ||
+		element.readOnly ||
+		element.getAttribute('data-enable-grammarly') === 'false'
+	) {
+		return;
+	}
+
+	fw.addTarget(element);
+}
+
+const observedShadowRoots = new WeakSet<ShadowRoot>();
+
+function scanShadowRoots(root: ParentNode) {
+	root.querySelectorAll('*').forEach((element) => {
+		const shadowRoot = element.shadowRoot;
+		if (!shadowRoot) {
+			return;
+		}
+
+		if (!observedShadowRoots.has(shadowRoot)) {
+			observedShadowRoots.add(shadowRoot);
+			new MutationObserver(() => scan()).observe(shadowRoot, {
+				childList: true,
+				subtree: true,
+			});
+		}
+
+		scan(shadowRoot);
+	});
+}
+
+function scan(root: ParentNode = document) {
 	void syncGoogleDocsBridge();
 
 	if (isGoogleDocsPage()) {
 		return;
 	}
 
-	document.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((element) => {
+	root.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((element) => {
 		maybeAddTextareaTarget(element, true);
 	});
 
-	document
-		.querySelectorAll<HTMLInputElement>('input[type="text"][spellcheck="true"]')
-		.forEach((element) => {
-			if (element.disabled || element.readOnly) {
-				return;
-			}
+	root.querySelectorAll<HTMLInputElement>(TEXT_INPUT_SELECTOR).forEach((element) => {
+		maybeAddInputTarget(element);
+	});
 
-			fw.addTarget(element);
-		});
-
-	document
+	root
 		.querySelectorAll('[data-testid="gutenberg-editor"], .block-editor-iframe__body')
 		.forEach((element) => {
 			const leafs = leafNodes(element);
@@ -151,7 +181,7 @@ function scan() {
 			}
 		});
 
-	document
+	root
 		.querySelectorAll<HTMLElement>('.cm-editor .cm-content[contenteditable="true"]')
 		.forEach((element) => {
 			const isTypstPlayground = window.location.hostname === 'typst.app';
@@ -173,30 +203,15 @@ function scan() {
 			fw.addTarget(element);
 		});
 
-	document.querySelectorAll('[contenteditable="true"],[contenteditable]').forEach((element) => {
+	root.querySelectorAll('[contenteditable="true"],[contenteditable],[role="textbox"],[role="combobox"]').forEach((element) => {
 		if (element.classList.contains('cm-content') && element.closest('.cm-editor') != null) {
 			return;
 		}
 
-		const isLexicalEditor = element.getAttribute('data-lexical-editor') === 'true';
-		// Slack's message compose box (Quill-based) sets spellcheck="false" and provides its own
-		// spelling/autocomplete UI, but otherwise behaves like a normal rich-text contenteditable
-		// editor, so treat it the same way we treat Lexical editors: don't skip it purely because
-		// spellcheck is disabled.
-		const isQuillEditor = element.classList.contains('ql-editor');
-		// Allow Gmail and Outlook compose fields even when they disable browser spellcheck.
-		const isWebmail =
-			window.location.hostname === 'mail.google.com' ||
-			window.location.hostname === 'outlook.live.com';
-
 		if (
-			element.matches('[role="combobox"]') ||
 			element.getAttribute('data-enable-grammarly') === 'false' ||
-			(element.getAttribute('spellcheck') === 'false' &&
-				!isWebmail &&
-				!isLexicalEditor &&
-				!isQuillEditor &&
-				element.getAttribute('data-language') !== 'markdown')
+			!(element as HTMLElement).isContentEditable ||
+			element.closest('[disabled],[readonly]') != null
 		) {
 			return;
 		}
@@ -258,10 +273,12 @@ function scan() {
 			void fw.removeTarget(element as HTMLElement);
 		}
 	});
+
+	scanShadowRoots(root);
 }
 
 scan();
-new MutationObserver(scan).observe(document.body, {
+new MutationObserver(() => scan()).observe(document.body, {
 	childList: true,
 	subtree: true,
 });
@@ -269,12 +286,15 @@ new MutationObserver(scan).observe(document.body, {
 document.addEventListener(
 	'focusin',
 	(event) => {
-		const target = event.target;
-		if (!(target instanceof HTMLTextAreaElement)) {
-			return;
-		}
+		const target = event.composedPath()[0] ?? event.target;
 
-		maybeAddTextareaTarget(target, false);
+		if (target instanceof HTMLTextAreaElement) {
+			maybeAddTextareaTarget(target, false);
+		} else if (target instanceof HTMLInputElement && target.matches(TEXT_INPUT_SELECTOR)) {
+			maybeAddInputTarget(target);
+		} else if (target instanceof HTMLElement && target.isContentEditable) {
+			scan();
+		}
 	},
 	{ capture: true },
 );

@@ -766,9 +766,20 @@ async function setLintConfig(lintConfig: LintConfig): Promise<void> {
 
 /** Get the lint configuration from permanent storage. */
 async function getLintConfig(): Promise<LintConfig> {
-	const json = await linter.getLintConfigAsJSON();
-	const resp = await chrome.storage.local.get({ lintConfig: json });
-	return JSON.parse(resp.lintConfig);
+	const resp = await chrome.storage.local.get('lintConfig');
+	if (typeof resp.lintConfig === 'string') {
+		return JSON.parse(resp.lintConfig);
+	}
+
+	const config = JSON.parse(await linter.getDefaultLintConfigAsJSON()) as LintConfig;
+	const shownKinds =
+		/spell|grammar|punct|capital|clarity|readab|style|wordchoice|repetition|redundancy|agreement|typo|usage|formatting/i;
+	for (const [rule, enabled] of Object.entries(config)) {
+		if (enabled === false && shownKinds.test(rule)) {
+			config[rule] = true;
+		}
+	}
+	return config;
 }
 
 /** Update the linter's ignored suggestions and save them to permanent storage. */
@@ -972,7 +983,7 @@ async function setDefaultEnable(status: boolean) {
 
 /** Check if Harper has been enabled by default. */
 async function enabledByDefault(): Promise<boolean> {
-	const req = await chrome.storage.local.get({ defaultEnable: false });
+	const req = await chrome.storage.local.get({ defaultEnable: true });
 	return req.defaultEnable;
 }
 

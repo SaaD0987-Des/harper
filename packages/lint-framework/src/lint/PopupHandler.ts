@@ -2,7 +2,7 @@ import h from 'virtual-dom/h';
 import { closestBox, type IgnorableLintBox, isPointInBox } from './Box';
 import { nonEditableAncestor } from './domUtils';
 import { getCaretPosition } from './editorUtils';
-import type { UnpackedLint } from './unpackLint';
+import { applySuggestion as applySuggestionToText, type UnpackedLint } from './unpackLint';
 
 type ActivationKey = 'off' | 'shift' | 'control';
 
@@ -274,6 +274,75 @@ export default class PopupHandler {
 		window.addEventListener('pagehide', this.close);
 	}
 
+	private rewriteFor(box: IgnorableLintBox) {
+		const seen = new Set<string>();
+		const fieldBoxes = this.currentLintBoxes.filter((candidate) => {
+			if (candidate.source !== box.source || candidate.lint.source !== box.lint.source) {
+				return false;
+			}
+			const key = `${candidate.lint.span.start}:${candidate.lint.span.end}:${candidate.lint.problem_text}`;
+			if (seen.has(key)) {
+				return false;
+			}
+			seen.add(key);
+			return true;
+		});
+		const fixable = fieldBoxes
+			.filter((candidate) => candidate.lint.suggestions.length > 0)
+			.sort((a, b) => b.lint.span.start - a.lint.span.start);
+		if (fixable.length === 0) {
+			return undefined;
+		}
+
+		let correctedText = box.lint.source;
+		let earliestAppliedStart = Number.POSITIVE_INFINITY;
+		for (const candidate of fixable) {
+			if (candidate.lint.span.end > earliestAppliedStart) {
+				continue;
+			}
+			correctedText = applySuggestionToText(
+				correctedText,
+				candidate.lint.span,
+				candidate.lint.suggestions[0],
+			);
+			earliestAppliedStart = candidate.lint.span.start;
+		}
+		if (correctedText === box.lint.source) {
+			return undefined;
+		}
+
+		const fixAll = async () => {
+			let earliestStart = Number.POSITIVE_INFINITY;
+			for (const candidate of fixable) {
+				if (candidate.lint.span.end > earliestStart) {
+					continue;
+				}
+				await candidate.applySuggestion(candidate.lint.suggestions[0]);
+				earliestStart = candidate.lint.span.start;
+			}
+		};
+
+		return {
+			correctedText,
+			issueCount: fieldBoxes.length,
+			issues: [...fieldBoxes]
+				.sort((a, b) => a.lint.span.start - b.lint.span.start)
+				.map((candidate) => ({
+					problem: candidate.lint.problem_text,
+					kind: candidate.lint.lint_kind_pretty,
+					suggestion: candidate.lint.suggestions[0]?.replacement_text ?? '',
+				})),
+			onUseRewrite: async () => {
+				if (box.applyRewrite) {
+					await box.applyRewrite(correctedText);
+				} else {
+					await fixAll();
+				}
+			},
+			onFixAll: fixAll,
+		};
+	}
+
 	private render() {
 		let tree = h('div', {}, []);
 		const host = this.renderBox.getShadowHost();
@@ -293,6 +362,7 @@ export default class PopupHandler {
 					this.render();
 				},
 				actions: this.actions,
+				rewrite: this.rewriteFor(box),
 				hint: this.currentHint ?? null,
 				close: this.close,
 			});
