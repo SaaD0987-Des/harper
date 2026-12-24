@@ -31,8 +31,9 @@ export default class RenderBox {
 
 	/** Render to the box. */
 	public render(node: VNode) {
-		if (!this.shadowHost.isConnected) {
-			this.parentResolver().appendChild(this.shadowHost);
+		const parent = this.parentResolver();
+		if (this.shadowHost.parentNode !== parent) {
+			parent.appendChild(this.shadowHost);
 		}
 
 		if (!this.virtualRoot || !this.virtualTree) {

@@ -71,7 +71,7 @@ export default class PopupHandler {
 		this.currentLintBoxes = [];
 		this.currentHint = undefined;
 		this.currentHintFor = undefined;
-		this.renderBox = new RenderBox(() => nonEditableAncestor(document.body));
+		this.renderBox = new RenderBox(() => this.popupParent());
 		this.renderBox.getShadowHost().popover = 'manual';
 		this.renderBox.getShadowHost().style.pointerEvents = 'none';
 		this.renderBox.getShadowHost().style.border = 'none';
@@ -80,6 +80,24 @@ export default class PopupHandler {
 		};
 
 		this.updateActivationKeyListener();
+	}
+
+	private popupParent(): Node {
+		const box =
+			this.popupLint != null ? this.currentLintBoxes[this.popupLint] : undefined;
+		let node: Node | null = box?.source ?? null;
+		while (node) {
+			if (node instanceof Element && node.matches('dialog:modal')) {
+				return node;
+			}
+			node =
+				node instanceof Element && node.parentElement
+					? node.parentElement
+					: node.getRootNode() instanceof ShadowRoot
+						? (node.getRootNode() as ShadowRoot).host
+						: null;
+		}
+		return nonEditableAncestor(document.body);
 	}
 
 	private updateActivationKeyListener() {

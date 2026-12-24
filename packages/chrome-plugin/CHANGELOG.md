@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.11 [2026.12.24]
+
+- fix: attach the suggestion popup inside a modal dialog when the text box is inside one (LinkedIn composer), so clicks are not blocked by the dialog; move the popup when the attachment target changes
+
 ## 3.4.10 [2026.12.24]
 
 - fix: if an editor prevents beforeinput but does not change the text (LinkedIn/Quill), fall back to execCommand insertText and direct range replacement, verifying the text actually changed
