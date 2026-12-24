@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.10 [2026.12.24]
+
+- fix: if an editor prevents beforeinput but does not change the text (LinkedIn/Quill), fall back to execCommand insertText and direct range replacement, verifying the text actually changed
+
 ## 3.4.9 [2026.12.24]
 
 - fix: Quill editors (LinkedIn post composer) apply fixes through beforeinput insertReplacementText like Slate/CKEditor; generic contenteditable tries beforeinput first

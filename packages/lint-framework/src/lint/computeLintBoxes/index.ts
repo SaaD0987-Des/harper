@@ -240,12 +240,28 @@ function replaceRichTextEditorValue(
 		evInit.targetRanges = [new StaticRange(range)];
 	}
 
+	const textBefore = el.innerText;
 	const beforeEvt = new InputEvent('beforeinput', evInit);
 	el.dispatchEvent(beforeEvt);
 
 	if (!beforeEvt.defaultPrevented) {
 		replaceTextInRange(doc, sel, range, replacementText);
 		el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: false }));
+	} else if (el.innerText === textBefore) {
+		const retry = selectSpanInEditor(el, span);
+		if (retry) {
+			const inserted =
+				replacementText.length > 0
+					? doc.execCommand('insertText', false, replacementText)
+					: doc.execCommand('delete', false);
+			if (!inserted || el.innerText === textBefore) {
+				const again = selectSpanInEditor(el, span);
+				if (again) {
+					replaceTextInRange(again.doc, again.sel, again.range, replacementText);
+				}
+			}
+			el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: false }));
+		}
 	}
 }
 
@@ -342,10 +358,17 @@ function replaceGenericContentEditable(
 			if ('StaticRange' in self) {
 				evInit.targetRanges = [new StaticRange(range)];
 			}
+			const textBefore = el.innerText;
 			const beforeEvt = new InputEvent('beforeinput', evInit);
 			el.dispatchEvent(beforeEvt);
-			if (beforeEvt.defaultPrevented) {
+			if (beforeEvt.defaultPrevented && el.innerText !== textBefore) {
 				return;
+			}
+			if (beforeEvt.defaultPrevented) {
+				const retry = selectSpanInEditor(el, span);
+				if (!retry) {
+					return;
+				}
 			}
 			const inserted =
 				replacementText.length > 0
