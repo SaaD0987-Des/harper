@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.8 [2026.12.24]
+
+- fix: extension CSP connect-src now allows GitHub/jsDelivr so the update check and download are not blocked
+
 ## 3.4.7 [2026.12.24]
 
 - fix: update check shows installed version immediately, falls back to jsDelivr mirror, and shows the real error

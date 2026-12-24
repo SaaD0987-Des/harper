@@ -25,7 +25,7 @@ export function makeExtensionCSP(isDev: boolean): string {
 		styleSrc.push('http://localhost:5173', 'http://127.0.0.1:*');
 	}
 
-	connectSrc.push('https://writewithharper.com');
+	connectSrc.push('https://writewithharper.com', 'https://raw.githubusercontent.com', 'https://cdn.jsdelivr.net', 'https://github.com', 'https://*.githubusercontent.com');
 
 	// Assemble the semicolon-delimited CSP
 	return `${[
