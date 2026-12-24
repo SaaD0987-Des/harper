@@ -14,7 +14,7 @@ import { ActivationKey } from '../protocol';
 import StructuredRuleSettings from './StructuredRuleSettings.svelte';
 import { checkForUpdate, downloadAndInstallUpdate } from '../update';
 
-let updateCurrentVersion = $state('');
+let updateCurrentVersion = $state(chrome.runtime.getManifest().version);
 let updateLatestVersion = $state('');
 let updateAvailable = $state(false);
 let updateBusy = $state(false);
@@ -29,8 +29,8 @@ async function refreshUpdateStatus(): Promise<void> {
 		updateStatus = status.updateAvailable
 			? `Harper ${status.latestVersion} is available.`
 			: 'Harper is up to date.';
-	} catch {
-		updateStatus = 'Could not check for updates.';
+	} catch (error) {
+		updateStatus = `Could not check for updates${error instanceof Error ? `: ${error.message}` : '.'}`;
 	}
 }
 

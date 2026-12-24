@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.7 [2026.12.24]
+
+- fix: update check shows installed version immediately, falls back to jsDelivr mirror, and shows the real error
+
 ## 3.4.6 [2026.12.24]
 
 - fix: suggestion rows and popup buttons (Dismiss, Use rewrite, Fix All) act on mousedown before any popup close can swallow the click

@@ -1,7 +1,9 @@
 const RELEASE_ZIP_URL =
 	'https://github.com/SaaD0987-Des/harper/releases/download/latest/harper-ardia-extension.zip';
-const VERSION_URL =
-	'https://raw.githubusercontent.com/SaaD0987-Des/harper/master/packages/chrome-plugin/package.json';
+const VERSION_URLS = [
+	'https://raw.githubusercontent.com/SaaD0987-Des/harper/master/packages/chrome-plugin/package.json',
+	'https://cdn.jsdelivr.net/gh/SaaD0987-Des/harper@master/packages/chrome-plugin/package.json',
+];
 
 export type UpdateStatus = {
 	currentVersion: string;
@@ -22,11 +24,23 @@ function isNewerVersion(candidate: string, current: string): boolean {
 
 export async function checkForUpdate(): Promise<UpdateStatus> {
 	const currentVersion = chrome.runtime.getManifest().version;
-	const response = await fetch(VERSION_URL, { cache: 'no-store' });
-	if (!response.ok) {
-		throw new Error(`Version check failed (${response.status})`);
+	let data: { version?: string } | null = null;
+	let lastError: unknown = null;
+	for (const url of VERSION_URLS) {
+		try {
+			const response = await fetch(url, { cache: 'no-store' });
+			if (!response.ok) {
+				throw new Error(`Version check failed (${response.status})`);
+			}
+			data = (await response.json()) as { version?: string };
+			break;
+		} catch (error) {
+			lastError = error;
+		}
 	}
-	const data = (await response.json()) as { version?: string };
+	if (!data) {
+		throw lastError instanceof Error ? lastError : new Error('Version check failed.');
+	}
 	const latestVersion = data.version ?? null;
 	return {
 		currentVersion,
