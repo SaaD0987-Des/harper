@@ -6,6 +6,7 @@ import {
 	getCMRoot,
 	getDraftRoot,
 	getLexicalRoot,
+	getQuillJsRoot,
 	getSlateRoot,
 	isFormEl,
 } from '../editorUtils';
@@ -133,7 +134,7 @@ function replaceValue(
 		replaceDraftValue(el, span, replacementText);
 	} else if (getCMRoot(el) != null) {
 		replaceCodeMirrorValue(el, span, replacementText);
-	} else if (getSlateRoot(el) != null || getCkEditorRoot(el) != null) {
+	} else if (getSlateRoot(el) != null || getCkEditorRoot(el) != null || getQuillJsRoot(el) != null) {
 		replaceRichTextEditorValue(el, span, replacementText);
 	} else {
 		replaceGenericContentEditable(el, span, replacementText);
@@ -332,6 +333,20 @@ function replaceGenericContentEditable(
 		const setup = selectSpanInEditor(el, span);
 		if (setup) {
 			const { doc, sel, range } = setup;
+			const evInit: InputEventInit = {
+				bubbles: true,
+				cancelable: true,
+				inputType: 'insertReplacementText',
+				data: replacementText,
+			};
+			if ('StaticRange' in self) {
+				evInit.targetRanges = [new StaticRange(range)];
+			}
+			const beforeEvt = new InputEvent('beforeinput', evInit);
+			el.dispatchEvent(beforeEvt);
+			if (beforeEvt.defaultPrevented) {
+				return;
+			}
 			const inserted =
 				replacementText.length > 0
 					? doc.execCommand('insertText', false, replacementText)
