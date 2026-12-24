@@ -204,7 +204,8 @@ function selectSpanInEditor(el: HTMLElement, span: { start: number; end: number 
 		return null;
 	}
 
-	el.focus();
+	const editableRoot = el.closest('[contenteditable="true"], [contenteditable=""]');
+	(editableRoot instanceof HTMLElement ? editableRoot : el).focus();
 
 	const range = getRangeForTextSpan(el, span as Span);
 	if (!range) {
@@ -331,7 +332,13 @@ function replaceGenericContentEditable(
 		const setup = selectSpanInEditor(el, span);
 		if (setup) {
 			const { doc, sel, range } = setup;
-			replaceTextInRange(doc, sel, range, replacementText);
+			const inserted =
+				replacementText.length > 0
+					? doc.execCommand('insertText', false, replacementText)
+					: doc.execCommand('delete', false);
+			if (!inserted) {
+				replaceTextInRange(doc, sel, range, replacementText);
+			}
 			el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: false }));
 			return;
 		}

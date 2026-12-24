@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.3 [2026.12.24]
+
+- fix: applying a suggestion / Use rewrite / Fix All in rich editors such as LinkedIn create-post now uses a real editing operation on the selected span, focusing the editable root, instead of direct DOM text mutation the editor reverts
+
 ## 3.4.2 [2026.12.24]
 
 - fix: shadow-DOM fields (e.g. Reddit search) are no longer discarded after detection; highlights render above search overlays/modals
