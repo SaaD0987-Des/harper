@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: saadi-build-chrome-plugin-${{ github.ref }}
@@ -43,3 +43,13 @@ jobs:
           name: harper-ardia-extension
           path: packages/chrome-plugin/build
           if-no-files-found: error
+
+      - name: Publish update zip to latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages/chrome-plugin/build
+          zip -r /tmp/harper-ardia-extension.zip .
+          cd "$GITHUB_WORKSPACE"
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest /tmp/harper-ardia-extension.zip --title "Harper latest build" --notes "Latest SaaDi Harper build for in-extension update."
