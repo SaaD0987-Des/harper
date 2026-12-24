@@ -107,7 +107,7 @@ function maybeAddTextareaTarget(element: HTMLTextAreaElement, requireVisible: bo
 }
 
 const TEXT_INPUT_SELECTOR =
-	'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"]';
+	'input:not([type]), input[type=""], input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"]';
 
 function maybeAddInputTarget(element: HTMLInputElement) {
 	if (
@@ -125,6 +125,7 @@ const observedShadowRoots = new WeakSet<ShadowRoot>();
 
 function scanShadowRoots(root: ParentNode) {
 	root.querySelectorAll('*').forEach((element) => {
+		try {
 		const shadowRoot = element.shadowRoot;
 		if (!shadowRoot) {
 			return;
@@ -139,6 +140,7 @@ function scanShadowRoots(root: ParentNode) {
 		}
 
 		scan(shadowRoot);
+		} catch {}
 	});
 }
 
@@ -150,11 +152,15 @@ function scan(root: ParentNode = document) {
 	}
 
 	root.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((element) => {
-		maybeAddTextareaTarget(element, true);
+		try {
+			maybeAddTextareaTarget(element, true);
+		} catch {}
 	});
 
 	root.querySelectorAll<HTMLInputElement>(TEXT_INPUT_SELECTOR).forEach((element) => {
-		maybeAddInputTarget(element);
+		try {
+			maybeAddInputTarget(element);
+		} catch {}
 	});
 
 	root
@@ -204,6 +210,7 @@ function scan(root: ParentNode = document) {
 		});
 
 	root.querySelectorAll('[contenteditable="true"],[contenteditable],[role="textbox"],[role="combobox"]').forEach((element) => {
+		try {
 		if (element.classList.contains('cm-content') && element.closest('.cm-editor') != null) {
 			return;
 		}
@@ -272,31 +279,51 @@ function scan(root: ParentNode = document) {
 		) {
 			void fw.removeTarget(element as HTMLElement);
 		}
+		} catch {}
 	});
 
 	scanShadowRoots(root);
 }
 
 scan();
-new MutationObserver(() => scan()).observe(document.body, {
+new MutationObserver(() => scan()).observe(document.documentElement, {
 	childList: true,
 	subtree: true,
 });
 
-document.addEventListener(
-	'focusin',
-	(event) => {
-		const target = event.composedPath()[0] ?? event.target;
+function maybeAddEventTarget(event: Event) {
+	const target = event.composedPath()[0] ?? event.target;
 
-		if (target instanceof HTMLTextAreaElement) {
-			maybeAddTextareaTarget(target, false);
-		} else if (target instanceof HTMLInputElement && target.matches(TEXT_INPUT_SELECTOR)) {
-			maybeAddInputTarget(target);
-		} else if (target instanceof HTMLElement && target.isContentEditable) {
-			scan();
-		}
-	},
-	{ capture: true },
-);
+	if (target instanceof HTMLTextAreaElement) {
+		maybeAddTextareaTarget(target, false);
+	} else if (target instanceof HTMLInputElement && target.matches(TEXT_INPUT_SELECTOR)) {
+		maybeAddInputTarget(target);
+	} else if (
+		target instanceof HTMLElement &&
+		target.isContentEditable &&
+		(event.type === 'focusin' || event.type === 'pointerdown')
+	) {
+		scan();
+	}
+}
 
+for (const eventName of ['focusin', 'input', 'pointerdown', 'keyup', 'paste']) {
+	document.addEventListener(eventName, maybeAddEventTarget, { capture: true });
+}
+
+function ensureFocusedTarget() {
+	let active: Element | null = document.activeElement;
+
+	while (active?.shadowRoot?.activeElement) {
+		active = active.shadowRoot.activeElement;
+	}
+
+	if (active instanceof HTMLTextAreaElement) {
+		maybeAddTextareaTarget(active, false);
+	} else if (active instanceof HTMLInputElement && active.matches(TEXT_INPUT_SELECTOR)) {
+		maybeAddInputTarget(active);
+	}
+}
+
+setInterval(ensureFocusedTarget, 1000);
 setTimeout(scan, 1000);

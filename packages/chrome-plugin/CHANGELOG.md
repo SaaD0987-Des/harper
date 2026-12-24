@@ -9,6 +9,11 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.2 [2026.12.24]
+
+- fix: shadow-DOM fields (e.g. Reddit search) are no longer discarded after detection; highlights render above search overlays/modals
+- fix: every typing/search box is auto-detected on focus, click, keystroke and paste, and the focused field is re-checked every second
+
 ## 3.4.1 [2026.12.24]
 
 - feat: enabled by default on every site; search/text/email/url/tel inputs, combobox/textbox fields, spellcheck=false fields and shadow-DOM fields are scanned

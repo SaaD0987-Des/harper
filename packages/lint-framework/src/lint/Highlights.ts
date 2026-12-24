@@ -148,8 +148,16 @@ export default class Highlights {
 				hostStyle.height = '0px';
 				hostStyle.contain = 'none';
 				hostStyle.transform = 'none';
-			} else if (host.hasAttribute('style')) {
-				host.removeAttribute('style');
+				hostStyle.zIndex = '2147483647';
+			} else {
+				const hostStyle = host.style;
+				hostStyle.position = 'absolute';
+				hostStyle.top = '0px';
+				hostStyle.left = '0px';
+				hostStyle.pointerEvents = 'none';
+				hostStyle.width = '0px';
+				hostStyle.height = '0px';
+				hostStyle.zIndex = '2147483647';
 			}
 
 			const googleDocsRenderOffset = getGoogleDocsRenderOffset(source);
@@ -190,7 +198,7 @@ export default class Highlights {
 	/** Remove the render boxes for sources that aren't attached any longer. */
 	private pruneDetachedSources() {
 		for (const [source, box] of this.renderBoxes.entries()) {
-			if (!document.contains(source)) {
+			if (!source.isConnected) {
 				box.remove();
 				this.renderBoxes.delete(source);
 			}

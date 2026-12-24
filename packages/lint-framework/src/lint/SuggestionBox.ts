@@ -459,7 +459,7 @@ function styleTag(kind: LintKind) {
 		`
 .harper-popup, .harper-popup * { box-sizing:border-box; }
 .harper-popup {
- position:fixed; z-index:5000; visibility:hidden; pointer-events:none;
+ position:fixed; z-index:2147483647; visibility:hidden; pointer-events:none;
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
  font-size:13px; line-height:20px; text-align:left; color:#1f2328;
 }
