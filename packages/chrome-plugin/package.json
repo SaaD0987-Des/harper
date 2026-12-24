@@ -1,7 +1,7 @@
 {
 	"name": "chrome-plugin",
 	"displayName": "chrome-plugin",
-	"version": "3.4.5",
+	"version": "3.4.6",
 	"author": "no one",
 	"description": "The private grammar checker for 21st Century English",
 	"type": "module",

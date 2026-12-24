@@ -217,8 +217,14 @@ function button(label: string, onClick: () => void, props: Record<string, unknow
 		{
 			type: 'button',
 			className: 'harper-btn',
-			onclick: onClick,
-			onmousedown: (event: MouseEvent) => event.preventDefault(),
+			onclick: (event: MouseEvent) => {
+				if (event.detail === 0) onClick();
+			},
+			onmousedown: (event: MouseEvent) => {
+				event.preventDefault();
+				event.stopPropagation();
+				onClick();
+			},
 			...props,
 		},
 		label,
@@ -277,7 +283,14 @@ function suggestionRow(
 				: `No replacements for "${box.lint.problem_text}"`,
 			onmouseenter: () => props.onSelect(index),
 			onfocus: () => props.onSelect(index),
-			onclick: apply,
+			onmousedown: (event: MouseEvent) => {
+				event.preventDefault();
+				event.stopPropagation();
+				apply();
+			},
+			onclick: (event: MouseEvent) => {
+				if (event.detail === 0) apply();
+			},
 		},
 		[
 			h(
@@ -423,7 +436,9 @@ function listFooter(props: Parameters<typeof SuggestionBox>[0], refocusClose: ()
 					type: 'button',
 					className: 'harper-footer-row',
 					title: 'Click to go to Harper settings',
-					onclick: () => {
+					onmousedown: (event: MouseEvent) => {
+						event.preventDefault();
+						event.stopPropagation();
 						void props.actions.openOptions!();
 					},
 				},

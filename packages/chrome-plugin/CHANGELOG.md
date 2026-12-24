@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.6 [2026.12.24]
+
+- fix: suggestion rows and popup buttons (Dismiss, Use rewrite, Fix All) act on mousedown before any popup close can swallow the click
+
 ## 3.4.5 [2026.12.24]
 
 - feat: in-extension update in Harper settings (Check for update / Update now) downloads the latest fork build from GitHub Releases and installs it into the extension folder, then reloads; folder choice is remembered after the first time
