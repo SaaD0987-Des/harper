@@ -9,6 +9,10 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 3.4.4 [2026.12.24]
+
+- feat: unpacked installs check the SaaDi fork on GitHub for a newer version and show a NEW badge on the Harper icon (unpacked extensions never auto-update; download the new build, replace folder files, Reload)
+
 ## 3.4.3 [2026.12.24]
 
 - fix: applying a suggestion / Use rewrite / Fix All in rich editors such as LinkedIn create-post now uses a real editing operation on the selected span, focusing the editable root, instead of direct DOM text mutation the editor reverts

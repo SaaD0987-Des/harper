@@ -75,6 +75,45 @@ chrome.runtime.onInstalled.addListener((details) => {
 	}
 });
 
+const UPDATE_CHECK_URL =
+	'https://raw.githubusercontent.com/SaaD0987-Des/harper/master/packages/chrome-plugin/package.json';
+const UPDATE_PAGE_URL = 'https://github.com/SaaD0987-Des/harper/actions';
+
+function isNewerVersion(candidate: string, current: string): boolean {
+	const candidateParts = candidate.split('.').map((part) => Number.parseInt(part, 10) || 0);
+	const currentParts = current.split('.').map((part) => Number.parseInt(part, 10) || 0);
+	for (let i = 0; i < Math.max(candidateParts.length, currentParts.length); i++) {
+		if ((candidateParts[i] ?? 0) !== (currentParts[i] ?? 0)) {
+			return (candidateParts[i] ?? 0) > (currentParts[i] ?? 0);
+		}
+	}
+	return false;
+}
+
+async function checkForUpdate(): Promise<void> {
+	try {
+		const response = await fetch(UPDATE_CHECK_URL, { cache: 'no-store' });
+		if (!response.ok) return;
+		const data = (await response.json()) as { version?: string };
+		const latest = data.version;
+		const current = chrome.runtime.getManifest().version;
+		if (latest && isNewerVersion(latest, current)) {
+			await chrome.storage.local.set({ updateAvailable: latest, updatePageUrl: UPDATE_PAGE_URL });
+			await chrome.action.setBadgeText({ text: 'NEW' });
+			await chrome.action.setBadgeBackgroundColor({ color: '#0f9d63' });
+			await chrome.action.setTitle({
+				title: `Harper ${latest} is available. Download the new build from GitHub Actions, replace the extension folder files, then Reload.`,
+			});
+		} else {
+			await chrome.storage.local.remove(['updateAvailable', 'updatePageUrl']);
+			await chrome.action.setBadgeText({ text: '' });
+		}
+	} catch {}
+}
+
+void checkForUpdate();
+setInterval(() => void checkForUpdate(), 6 * 60 * 60 * 1000);
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 	handleRequest(request, sender).then(sendResponse);
 
